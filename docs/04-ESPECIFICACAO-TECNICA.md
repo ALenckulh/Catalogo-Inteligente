@@ -366,7 +366,7 @@ Nome e compras registradas pela loja continuam visíveis (relação comercial). 
 ### 10.2 Para Visitantes — Banner de Cookies
 
 - Exibir banner de consentimento de cookies na primeira visita
-- Opções: Aceitar todos, Aceitar apenas essenciais, Personalizar
+- Um botão, **Aceitar cookies e continuar**, e o link Privacidade. Recusar ou mudar a escolha é no switch da seção 4 da Política (visitante) ou na aba Privacidade da conta ([13, M23](13-MUDANCAS-DE-ESCOPO.md))
 - Cookies essenciais (sessão, preferências básicas): não requerem consentimento
 - Cookies comportamentais (rastreamento para score): requerem consentimento explícito
 - Se visitante rejeitar cookies comportamentais: score não é calculado; recomendação usa apenas popularidade global
@@ -378,7 +378,7 @@ O sistema deve prever mecanismos para atender os direitos previstos na LGPD:
 
 - Acesso: usuário pode visualizar quais dados foram coletados sobre ele
 - Correção: usuário pode editar seus dados cadastrais
-- Exclusão: usuário pode solicitar exclusão completa de seus dados e histórico
+- Exclusão: usuário pode excluir a conta a qualquer momento; os dados identificadores são apagados e o histórico fica anonimizado, com as compras mantidas por obrigação fiscal (detalhes em [15 §6](15-LGPD.md))
 - Portabilidade: cópia dos dados em formato acessível (JSON), pedida por e-mail e gerada pelo admin (`GET /api/admin/usuarios/{id}/exportar`)
 - Oposição: usuário pode desabilitar a coleta comportamental mantendo o cadastro ativo
 

@@ -12,181 +12,73 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://typescriptlang.org/)
 [![Licença](https://img.shields.io/badge/licença-MIT-green)](./LICENSE)
 
----
+## O que é
 
-## Sobre o Projeto
+Trabalho de Conclusão de Curso em Engenharia de Software (Centro Universitário Católica de Santa Catarina, linha de portfólio **Web Apps**).
 
-O **Catálogo Inteligente** é um sistema de catálogo online B2B com motor de recomendação, desenvolvido como Trabalho de Conclusão de Curso (Portfólio / PAC — Católica SC) no Centro Universitário Católica de Santa Catarina.
+É um **catálogo B2B**, não uma loja virtual: não tem carrinho nem pagamento, e a negociação fecha no WhatsApp. O sistema registra como cada pessoa navega, calcula uma **nota de intenção de compra** por produto e por categoria e usa essa nota para dois fins: personalizar a vitrine do comprador e entregar à loja uma **lista de leads priorizados**.
 
-Não é uma loja virtual genérica com carrinho e pagamento. É uma **vitrine B2B** que coleta comportamento, calcula **score de intenção de compra** e entrega **leads priorizados** ao dono do catálogo — a negociação fecha fora da plataforma (ex.: WhatsApp).
+A nota vem de **regras ponderadas com decaimento temporal**, calibradas para o ciclo longo das compras B2B: o contato com a loja pausa o decaimento enquanto a negociação está aberta. Funciona sem histórico prévio, já a partir das primeiras interações. Os dados de demonstração são de uma retífica de motores (Renova). Problema, hipótese e objetivos: [docs/01](./docs/01-VISAO-GERAL.md).
 
-O score usa um **motor por regras ponderadas com decaimento temporal exponencial**, calibrado para ciclos de compra longos típicos do B2B.
-
-### Linha de Portfólio
-
-**Web Apps** — ver [docs/PORTFOLIO.md](./docs/PORTFOLIO.md). Diferenciais: mensageria (RabbitMQ), dashboard admin, JWT, LGPD.
-
-### Problema de Pesquisa
-
-Empresas B2B frequentemente enfrentam dificuldades para identificar leads qualificados em catálogos digitais, já que:
-
-- Grande parte das negociações ocorre **fora da plataforma** (WhatsApp, telefone, e-mail)
-- Catálogos em estágio inicial possuem **poucos dados históricos**, inviabilizando filtragem colaborativa
-- Ciclos de decisão podem se **estender por meses**, distorcendo métricas de engajamento tradicionais
-
-### Hipótese
-
-> Um modelo de scoring baseado em regras ponderadas com decaimento temporal, calibrado para ciclos B2B longos (com pausa durante negociações ativas), é suficiente para gerar sinais de intenção de compra interpretáveis e úteis a partir de **uma única interação do usuário**.
-
----
-
-## Arquitetura
-
-Frontend e backend desacoplados:
+## Como funciona
 
 ```
-Captura de evento → API → RabbitMQ → Worker → Score (Camadas 1 e 2) → PostgreSQL → API → Frontend
+Navegação → API → RabbitMQ → worker (grava o evento e recalcula a nota) → PostgreSQL → vitrine e painel do admin
 ```
 
-### Frontend (Next.js / React)
+- **Vitrine personalizada:** quem chega vê os produtos mais populares; conforme interage, a ordem passa a seguir a sua nota.
+- **Painel do admin:** dashboard, leads, detalhe de cada cliente, produtos, registro de compras e configuração dos pesos e da meia-vida, com prévia do impacto.
+- **LGPD:** aceite registrado, opções de privacidade com efeito imediato, dados ocultos do admin quando o cliente desliga, cópia e exclusão da conta ([docs/15](./docs/15-LGPD.md)).
+- **Visitante anônimo:** o histórico pode ser associado à conta criada depois, se a pessoa permitir.
 
-- Catálogo de produtos e categorias
-- Captura de interações (cliques, scroll, tempo, favoritos, pesquisas, filtros)
-- Ordenação / vitrine conforme score
-- Banner de consentimento (LGPD)
+## Estrutura do repositório
 
-### Backend (Spring Boot / Java 25)
+| Pasta | Conteúdo |
+|---|---|
+| [frontend/](./frontend/README.md) | Next.js: vitrine pública e painel do admin |
+| [backend/](./backend/README.md) | Spring Boot: API REST, worker do RabbitMQ e motor de score |
+| [database/](./database/README.md) | Docker Compose (Postgres, RabbitMQ), migrations Flyway e dados de demonstração |
+| [docs/](./docs/README.md) | Documentação do TCC: requisitos, especificação, arquitetura, API, LGPD |
+| `scripts/` | Publicação dos docs na wiki do GitHub |
+| `.github/` | CI: testes, cobertura e SonarCloud |
 
-- API REST, autenticação JWT, rate limit
-- Publicação de eventos comportamentais no RabbitMQ
-- Workers: persistência de eventos e recálculo de score
-- Score de Produto / Categoria (regras + decay)
-- Área admin (dashboard, leads, CRUD produtos, pesos/λ)
-- Conta do titular: opções de privacidade e exclusão; cópia dos dados por e-mail (LGPD)
-- Migração de histórico visitante → usuário autenticado
-- Upload de imagens de produto
-
-Documentação técnica: [docs/](./docs/README.md). Diagramas C4: [docs/05-ARQUITETURA.md](./docs/05-ARQUITETURA.md).
-
----
-
-## Motor de Scoring
-
-### Camada 1 — Popularidade Global (Cold Start)
-
-Fallback para usuários novos e anônimos, com transição gradual para o score pessoal.
-
-### Camada 2 — Regras Ponderadas + Decaimento Exponencial (Core)
-
-```
-Score = Σ (peso_i × evento_i × e^(−λ × dias_desde_interação))
-```
-
-- **peso_i** — peso configurável por tipo de interação
-- **λ** — taxa de decaimento (menor em B2B de ciclo longo)
-- **Pausa do decaimento** — contato com vendedor congela o decay enquanto a negociação está ativa
-
-Score de Categoria: média ponderada logarítmica dos scores de produto, com boost pós-conversão.
-
-### Faixa de Preço de Interesse
-
-Distingue produtos com conversão (contato/compra) de apenas visualizados.
-
----
-
-## Comparação de Modelos de Recomendação
-
-| Característica | KNN | Grafo/PPR | **Regras + Decay** | Regras Seq. | Matrix Fac. |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Interpretabilidade | Alta | Média | **Alta** | Alta | Baixa |
-| Resistência à esparsidade | Média | Alta | **Alta** | Média | Baixa |
-| Volume mínimo de dados | Baixo | Baixo | **Nenhum** | Baixo | Alto |
-| Suporte a usuário anônimo | Sim | Sim | **Sim** | Sim | Não |
-| Cold start | Sim | Sim | **Sim** | Sim | Não |
-| Calibração para B2B longo | ✗ | ✗ | **✓ (núcleo)** | ✗ | ✗ |
-| Status neste TCC | Futuro | Futuro | **Implementado** | Futuro | Futuro |
-
----
-
-## Tecnologias
+## Stack
 
 | Camada | Tecnologia |
 |---|---|
-| Frontend | Next.js 16, React 19, TypeScript, Ant Design, Tailwind CSS 4 |
-| Backend | Java 25, Spring Boot 4 |
-| Banco de dados | PostgreSQL (Flyway em `database/`) |
+| Frontend | Next.js 16, React 19, TypeScript, Ant Design 6, Tailwind CSS 4 |
+| Backend | Java 25, Spring Boot 4.1, Spring Security + JWT |
+| Dados | PostgreSQL 16, Flyway |
 | Mensageria | RabbitMQ |
-| Auth | JWT |
-| Conformidade | LGPD — consentimento, exportação, exclusão |
 
----
+## Rodar localmente
 
-## Como Rodar Localmente
-
-### Pré-requisitos
-
-- Node.js 20+
-- JDK 25+
-- Docker Desktop (Postgres + RabbitMQ)
-
-### Infra (banco + fila)
+Pré-requisitos: Node.js 20+, JDK 25 e Docker Desktop. Cada passo parte da raiz do repositório.
 
 ```bash
-cd database
-cp .env.example .env
+# 1. Banco e fila
+cd database && cp .env.example .env
 docker compose up -d postgres rabbitmq
 docker compose run --rm flyway migrate
+
+# 2. API (http://localhost:8080), num terminal próprio
+cd backend && ./gradlew bootRun
+
+# 3. Dados de demonstração (opcional, com a API no ar)
+bash database/seed/recarregar-demo.sh
+
+# 4. Front (http://localhost:3000), num terminal próprio
+cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 
-Detalhes: [database/README.md](./database/README.md).
+Contas de demonstração: admin `admin@catalogo.local` / `admin123`; clientes com a senha `demo123` (ex.: `juliana.rpereira@gmail.com`). Detalhes em cada README.
 
-### Atualizar o banco
+## Documentação
 
-Rode isto depois de puxar uma migration nova de `database/migrations/` (ex.: `V014__imagem_arquivo.sql`). A aplicação não roda as migrations sozinha.
-
-```bash
-cd database
-docker compose up -d postgres
-docker compose run --rm flyway migrate
-```
-
-Para conferir o que já foi aplicado:
-
-```bash
-docker compose run --rm flyway info
-```
-
-### Backend
-
-```bash
-cd backend
-./gradlew bootRun
-```
-
-API em [http://localhost:8080](http://localhost:8080). Ver [backend/README.md](./backend/README.md).
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-App em [http://localhost:3000](http://localhost:3000).
-
----
-
-## Trabalhos Futuros
-
-- **Camada 3** — Regras Sequenciais + Grafo/PPR
-- **Camada 4** — Collaborative Filtering / Matrix Factorization
-- PoC de ML (ex. RNN) em dados históricos — fora do escopo entregue
-- Integração WhatsApp Business / CRM
-
----
+- [docs/README.md](./docs/README.md): índice e ordem de leitura.
+- [docs/PORTFOLIO.md](./docs/PORTFOLIO.md): linha de portfólio, CI e SonarCloud.
 
 ## Autora
 
-**Ana Paula Lenckulh** — [lenckulh.ola@gmail.com](mailto:lenckulh.ola@gmail.com)  
-Centro Universitário Católica de Santa Catarina, Jaraguá do Sul, SC, Brasil.
+**Ana Paula Lenckulh** — [lenckulh.ola@gmail.com](mailto:lenckulh.ola@gmail.com)
+Centro Universitário Católica de Santa Catarina, Jaraguá do Sul, SC. Licença [MIT](./LICENSE).

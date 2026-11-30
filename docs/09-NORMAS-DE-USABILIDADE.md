@@ -47,7 +47,7 @@ O wrapper decide o default pela cor: `color="primary"` nasce `solid`; `variant="
 
 **O header não disputa com a página:** "Cadastrar" é `outlined`. O CTA da tela é sempre da página.
 
-**Exceção única:** no banner de cookies, "Aceitar todos" é `solid` mesmo quando a página tem CTA. O banner é transitório e some na primeira decisão.
+**Exceção única:** no banner de cookies, "Aceitar cookies e continuar" é `solid` mesmo quando a página tem CTA. O banner é transitório e some na primeira decisão.
 
 **Botão que navega:** use `href` no próprio `Button`, nunca `<Link><Button>`. O aninhamento gera `<a><button>` e duas paradas de Tab. Com `href` interno, o wrapper renderiza `<a>` real, navega pelo router e preserva Ctrl/clique do meio.
 

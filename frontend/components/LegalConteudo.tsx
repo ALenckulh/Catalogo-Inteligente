@@ -32,7 +32,7 @@ export interface DocumentoLegalDados {
   secoes: SecaoLegal[]
 }
 
-export const LEGAL_ATUALIZACAO = `Versão ${VERSAO_TERMOS} · atualizada em 25 de novembro de 2026`
+export const LEGAL_ATUALIZACAO = `Versão ${VERSAO_TERMOS} · atualizada em 30 de novembro de 2026`
 
 const Email = () => <TextLink href={`mailto:${EMPRESA.email}`}>{EMPRESA.email}</TextLink>
 
@@ -164,7 +164,7 @@ export const PRIVACIDADE: DocumentoLegalDados = {
           texto: 'Os dados são mantidos pelos seguintes prazos:',
           alineas: [
             'dados da conta: enquanto ela existir; na exclusão, os dados identificadores são eliminados, podendo ser mantidos registros sem identificação e os exigidos por lei',
-            'identificador de navegação sem conta: 30 dias',
+            'navegação sem conta: o identificador do navegador expira em 30 dias; o histórico registrado é mantido sem prazo definido, sem nome, e-mail ou endereço IP, e deixa de ser associado ao navegador após esse período',
             'opção de cookies: 12 meses, após os quais é solicitada novamente',
           ],
         },

@@ -173,7 +173,7 @@ export function ContaTela() {
   function onDeleteAccount() {
     modal.confirm({
       title: 'Excluir conta?',
-      content: 'Solicitação de exclusão LGPD. Esta ação é permanente após processamento.',
+      content: 'A exclusão é imediata e não pode ser desfeita.',
       okText: 'Excluir conta',
       cancelText: 'Cancelar',
       okButtonProps: { danger: true },

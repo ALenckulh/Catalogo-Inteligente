@@ -20,6 +20,7 @@ Documentação do TCC em Engenharia de Software: plataforma de catálogo B2B com
 | 12 | [Arquitetura — Backend](12-ARQUITETURA-BACKEND.md) | Estrutura de pacotes, convenções, segurança, mensageria, scoring, ADRs |
 | 13 | [Mudanças de escopo](13-MUDANCAS-DE-ESCOPO.md) | Mudanças feitas após a spec original, com justificativa e rastreabilidade |
 | 14 | [Casos de uso](14-CASOS-DE-USO.md) | Atores, fluxos de negócio e casos de uso, com rastreabilidade |
+| 15 | [LGPD](15-LGPD.md) | Como o sistema cumpre a Lei 13.709/2018: bases legais, consentimento, direitos do titular, segurança e limites |
 | — | [Portfólio](PORTFOLIO.md) | Linha de projeto, posicionamento e CI |
 | — | Padrões do frontend | [Hooks](padroes/HOOKS.md) · [Contexts](padroes/CONTEXTS.md) · [Services](padroes/SERVICES.md) · [Páginas](padroes/PAGES.md) · [Formatters](padroes/FORMATTERS.md) |
 

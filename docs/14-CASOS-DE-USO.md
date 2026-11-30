@@ -74,7 +74,7 @@ flowchart LR
 | **Pré-condição** | Primeira visita ou escolha vencida (12 meses) |
 | **Fluxo principal** | 1. O sistema mostra o banner. 2. A pessoa clica em **Aceitar cookies e continuar**. 3. O sistema guarda a escolha e passa a coletar eventos. |
 | **Alternativas** | **Recusar ou mudar depois:** link Privacidade do banner ou Preferências de cookies, no rodapé (switch deste navegador); com conta, aba Privacidade. Desligado, nenhum evento é enviado e o catálogo usa a popularidade. |
-| **Resultado** | Consentimento definido no navegador; para quem tem conta, também no banco, com data e versão |
+| **Resultado** | Escolha definida neste navegador. A da conta é gravada no cadastro, que exige o aceite dos Termos e da Política e já liga personalização e contato (M22), e muda na aba Privacidade, com data e versão |
 | **Rastreabilidade** | RF04, RF27, RF28 · tela S4 · `POST /api/conta/consentimentos` |
 
 ### UC02 — Consultar o catálogo

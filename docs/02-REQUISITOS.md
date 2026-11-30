@@ -64,7 +64,7 @@ Papel acessado pela conta `usuario.tipo = ADMIN` — referido no texto como **"d
 | RF27 | O sistema deve exibir banner de consentimento de cookies na primeira visita. | Implementado |
 | RF28 | O usuário deve poder revogar consentimentos a qualquer momento. | Implementado |
 | RF29 | O usuário deve poder solicitar uma cópia dos seus dados. | Implementado: pedido por e-mail (Ajuda e Política); a loja gera o JSON pela API do admin ([13](13-MUDANCAS-DE-ESCOPO.md), M22) |
-| RF30 | O usuário deve poder solicitar exclusão completa de seus dados e histórico. | Implementado |
+| RF30 | O usuário deve poder excluir a conta: os dados identificadores são apagados e o histórico fica anonimizado (compras mantidas por obrigação fiscal). | Implementado |
 
 ## 2. Requisitos Não-Funcionais (RNF)
 
