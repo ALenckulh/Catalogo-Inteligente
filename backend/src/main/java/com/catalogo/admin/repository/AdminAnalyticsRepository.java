@@ -44,6 +44,7 @@ public class AdminAnalyticsRepository {
                 ) pr
                 """;
 
+    /** Cliques em "chamar no WhatsApp" desde a data, de clientes e de visitantes (KPI do dashboard). */
     public long countContatosSince(OffsetDateTime since) {
         Number n = (Number) em.createNativeQuery("""
                 SELECT COUNT(*) FROM evento
@@ -56,6 +57,7 @@ public class AdminAnalyticsRepository {
         return n.longValue();
     }
 
+    /** Clientes com alguma nota de produto ≥ minScore que permitem ver o interesse (KPI "Quentes"). */
     public long countLeadsScoreAlto(double minScore) {
         Number n = (Number) em.createNativeQuery("""
                 SELECT COUNT(DISTINCT sp.usuario_id)
@@ -272,6 +274,7 @@ public class AdminAnalyticsRepository {
         return comParametros(sql, params).getResultList();
     }
 
+    /** Total com os mesmos filtros da página (para a paginação); reaproveita o FROM/WHERE de usuarios(). */
     public long countUsuarios(FiltroUsuarios filtro) {
         Map<String, Object> params = new HashMap<>();
         String sql = "SELECT COUNT(*)" + fromUsuarios("", filtro, params);

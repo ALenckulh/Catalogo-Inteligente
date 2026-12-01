@@ -18,6 +18,10 @@ import com.catalogo.lgpd.service.ContaService;
 import com.catalogo.shared.ApiException;
 import com.catalogo.shared.PageResponse;
 
+/**
+ * Atendimento das solicitações LGPD pelo admin. Ao marcar ATENDIDA, exclusão e revogação são executadas
+ * de verdade (ContaService); exportação já nasce atendida e correção é feita à mão pelo admin.
+ */
 @Service
 public class AdminSolicitacaoLgpdService {
 
@@ -36,6 +40,7 @@ public class AdminSolicitacaoLgpdService {
             Integer page,
             Integer limit
     ) {
+        // Página a partir de 0; tamanho padrão 20, no máximo 100 por página.
         int pageIndex = page == null || page < 0 ? 0 : page;
         int size = limit == null || limit < 1 ? 20 : Math.min(limit, 100);
         PageRequest pageable = PageRequest.of(
@@ -52,11 +57,13 @@ public class AdminSolicitacaoLgpdService {
         SolicitacaoLgpd s = solicitacaoRepository.findById(id)
                 .orElseThrow(() -> new ApiException("NOT_FOUND", "Solicitação não encontrada", HttpStatus.NOT_FOUND));
 
+        // Voltar para PENDENTE apagaria o fato de que alguém já tratou o pedido.
         StatusSolicitacaoLgpd novo = request.status();
         if (novo == StatusSolicitacaoLgpd.PENDENTE) {
             throw new ApiException("VALIDATION_ERROR", "Status inválido", HttpStatus.BAD_REQUEST);
         }
 
+        // Só a mudança de status mexe na data: salvar de novo só para editar observações não muda a data.
         boolean mudou = s.getStatus() != novo;
         s.setStatus(novo);
         if (request.observacoes() != null) {
@@ -68,9 +75,11 @@ public class AdminSolicitacaoLgpdService {
             s.setAtendidoEm(encerrada ? OffsetDateTime.now() : null);
         }
 
+        // Anonimizar é idempotente (conta já excluída não muda), então pode rodar a cada salvar.
         if (novo == StatusSolicitacaoLgpd.ATENDIDA && s.getTipo() == TipoSolicitacaoLgpd.EXCLUSAO) {
             contaService.anonymizeUsuario(s.getUsuario());
         }
+        // Revogar só na mudança: salvar de novo uma solicitação já atendida não grava revogações repetidas.
         if (mudou && novo == StatusSolicitacaoLgpd.ATENDIDA
                 && s.getTipo() == TipoSolicitacaoLgpd.REVOGACAO_CONSENTIMENTO) {
             contaService.revogarConsentimentos(s.getUsuario());

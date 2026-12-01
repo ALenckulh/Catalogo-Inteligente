@@ -25,6 +25,7 @@ import com.catalogo.shared.PageResponse;
 
 import jakarta.validation.Valid;
 
+/** Cadastro de produtos do catálogo pelo admin (inclui os inativos, que o público não vê). */
 @RestController
 @RequestMapping("/api/admin/produtos")
 public class AdminProdutoController {
@@ -37,6 +38,7 @@ public class AdminProdutoController {
         this.imagemArquivoService = imagemArquivoService;
     }
 
+    /** Lista paginada com busca (q), filtro de ativo e ordenação "campo,asc|desc". */
     @GetMapping
     public PageResponse<ProdutoResponse> listar(
             @RequestParam(required = false) String q,
@@ -48,28 +50,36 @@ public class AdminProdutoController {
         return produtoService.listar(q, ativo, page, limit, sort);
     }
 
+    /** Produto completo para o formulário de edição. */
     @GetMapping("/{id}")
     public ProdutoResponse get(@PathVariable Long id) {
         return produtoService.getById(id);
     }
 
+    /** Cria o produto; 409 se o slug (endereço na URL) já existir. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProdutoResponse criar(@Valid @RequestBody ProdutoInput input) {
         return produtoService.criar(input);
     }
 
+    /**
+     * Envio de uma imagem (multipart, só JPEG/PNG/WebP). O arquivo é gravado no banco e a resposta traz a URL
+     * que o formulário coloca no campo imagens do produto.
+     */
     @PostMapping(path = "/imagens", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ImagemUploadResponse uploadImagem(@RequestPart("arquivo") MultipartFile arquivo) {
         return imagemArquivoService.salvar(arquivo);
     }
 
+    /** Altera só os campos enviados; imagens enviadas substituem a lista inteira. */
     @PatchMapping("/{id}")
     public ProdutoResponse patch(@PathVariable Long id, @Valid @RequestBody PatchProdutoRequest input) {
         return produtoService.patch(id, input);
     }
 
+    /** "Excluir" desativa: o produto sai do catálogo, mas eventos, compras e notas continuam válidos. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletar(@PathVariable Long id) {

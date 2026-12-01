@@ -27,6 +27,10 @@ import com.catalogo.shared.ApiException;
 
 import jakarta.validation.Valid;
 
+/**
+ * Tela de Configuração do score: pesos das ações, decaimento (λ), bônus e pausa, com prévia
+ * (simular) e recálculo de todas as notas. Salvar não recalcula sozinho: o admin escolhe quando.
+ */
 @RestController
 @RequestMapping("/api/admin/configuracao")
 public class AdminConfigController {
@@ -52,14 +56,17 @@ public class AdminConfigController {
         return new RecalculoResponse(scoringService.recalcularTodos());
     }
 
+    /** Quantos sujeitos (usuários + visitantes) tiveram as notas recalculadas. */
     public record RecalculoResponse(int recalculados) {
     }
 
+    /** Peso atual de cada tipo de evento. */
     @GetMapping("/pesos")
     public List<PesoMetricaResponse> pesos() {
         return configService.listPesos();
     }
 
+    /** Grava novos pesos (um ou vários tipos). As notas só mudam no próximo recálculo. */
     @PatchMapping("/pesos")
     public List<PesoMetricaResponse> patchPesos(
             Authentication authentication,
@@ -68,11 +75,13 @@ public class AdminConfigController {
         return configService.patchPesos(requireAdmin(authentication), request);
     }
 
+    /** Linha global e ajustes por categoria (λ, boost de conversão, recorrência, pausa). */
     @GetMapping("/decay")
     public List<ParametroDecayResponse> decay() {
         return configService.listDecay();
     }
 
+    /** Cria ou altera a linha global e/ou as de categoria. */
     @PatchMapping("/decay")
     public List<ParametroDecayResponse> patchDecay(
             Authentication authentication,
@@ -88,6 +97,10 @@ public class AdminConfigController {
         return configService.removerDecay(categoriaId);
     }
 
+    /**
+     * Id do admin logado. O SecurityConfig já exige ROLE_ADMIN em /api/admin/**; aqui garante o tipo
+     * e pega o id para gravar quem fez a alteração (atualizado_por, registrado_por).
+     */
     private static Long requireAdmin(Authentication authentication) {
         if (authentication == null
                 || !(authentication.getPrincipal() instanceof UsuarioPrincipal p)

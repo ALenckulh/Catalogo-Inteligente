@@ -17,6 +17,7 @@ import com.catalogo.shared.PageResponse;
 
 import jakarta.validation.Valid;
 
+/** Fila de solicitações LGPD no painel do admin (exige ROLE_ADMIN, pelo prefixo /api/admin). */
 @RestController
 @RequestMapping("/api/admin/solicitacoes-lgpd")
 public class AdminSolicitacaoLgpdController {
@@ -27,6 +28,7 @@ public class AdminSolicitacaoLgpdController {
         this.service = service;
     }
 
+    /** Lista paginada, mais recentes primeiro, com filtros opcionais de status e tipo. */
     @GetMapping
     public PageResponse<AdminSolicitacaoLgpdItem> listar(
             @RequestParam(required = false) StatusSolicitacaoLgpd status,
@@ -37,6 +39,7 @@ public class AdminSolicitacaoLgpdController {
         return service.listar(status, tipo, page, limit);
     }
 
+    /** Muda o status e/ou as observações; ATENDIDA em exclusão ou revogação executa a ação. */
     @PatchMapping("/{id}")
     public AdminSolicitacaoLgpdItem patch(
             @PathVariable Long id,

@@ -12,6 +12,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+/**
+ * Produto novo (POST). slug = endereço na URL (/produtos/{slug}); fichaTecnica = pares chave → valor
+ * mostrados na página do produto; imagens = URLs enviadas por POST /imagens ou externas.
+ */
 public record ProdutoInput(
         @NotBlank @Size(max = 200, message = "deve ter no máximo 200 caracteres") String nome,
         @NotBlank
@@ -30,6 +34,7 @@ public record ProdutoInput(
     static final String SLUG_MENSAGEM = "use só letras minúsculas sem acento, números e hífen";
     static final String PRECO_MENSAGEM = "deve ter no máximo 10 dígitos e 2 casas decimais";
 
+    /** Uma imagem: altText descreve a foto para leitores de tela; ordem nula = posição na lista. */
     public record ImagemInput(
             @Size(max = 500, message = "deve ter no máximo 500 caracteres") String url,
             @Size(max = 200, message = "deve ter no máximo 200 caracteres") String altText,

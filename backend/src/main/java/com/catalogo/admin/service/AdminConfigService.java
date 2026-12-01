@@ -19,6 +19,10 @@ import com.catalogo.scoring.repository.ParametroDecayRepository;
 import com.catalogo.scoring.repository.PesoMetricaRepository;
 import com.catalogo.shared.ApiException;
 
+/**
+ * Leitura e gravação dos parâmetros do score (tabelas peso_metrica e parametro_decay).
+ * Cada alteração guarda quem e quando (atualizado_por, atualizado_em).
+ */
 @Service
 public class AdminConfigService {
 
@@ -36,6 +40,7 @@ public class AdminConfigService {
         this.categoriaRepository = categoriaRepository;
     }
 
+    /** Todos os pesos gravados, um por tipo de evento. */
     @Transactional(readOnly = true)
     public List<PesoMetricaResponse> listPesos() {
         return pesoMetricaRepository.findAll().stream().map(PesoMetricaResponse::from).toList();
@@ -45,6 +50,7 @@ public class AdminConfigService {
     @Transactional
     public List<PesoMetricaResponse> patchPesos(Long adminId, PesosPatchRequest request) {
         for (PesosPatchRequest.Item item : request.pesos()) {
+            // Upsert: tipo sem linha ainda (ex.: métrica nova) é criado.
             PesoMetrica p = pesoMetricaRepository.findById(item.tipoEvento())
                     .orElseGet(() -> {
                         PesoMetrica neu = new PesoMetrica();
@@ -59,6 +65,7 @@ public class AdminConfigService {
         return listPesos();
     }
 
+    /** Linha global (categoriaNome nulo) e ajustes por categoria, com o nome da categoria para a tela. */
     @Transactional(readOnly = true)
     public List<ParametroDecayResponse> listDecay() {
         List<ParametroDecayResponse> out = new ArrayList<>();
@@ -73,6 +80,10 @@ public class AdminConfigService {
         return out;
     }
 
+    /**
+     * Upsert de cada item: categoriaId nulo altera a linha global; com id, a da categoria (404 se ela não existe).
+     * Recorrência e pausa nulas não alteram o valor gravado.
+     */
     @Transactional
     public List<ParametroDecayResponse> patchDecay(Long adminId, DecayPatchRequest request) {
         for (DecayPatchRequest.Item item : request.items()) {

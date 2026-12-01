@@ -7,9 +7,13 @@ import java.math.BigDecimal;
  * Fonte única dos cortes usados no dashboard (KPI, gráfico) e no filtro da lista de usuários.
  */
 public enum NivelInteresse {
+    /** Nota máxima ≥ 70: vale o vendedor procurar agora. */
     QUENTE,
+    /** Nota máxima de 40 a 69: interesse real, ainda sem sinal forte de compra. */
     MORNO,
+    /** Nota máxima abaixo de 40: só navegando. */
     FRIO,
+    /** Nenhuma nota (sem interação, ou sem consentimento de cookies). */
     SEM_SCORE;
 
     /** Score mínimo para "Quente" (= KPI "Clientes com alto interesse"). */

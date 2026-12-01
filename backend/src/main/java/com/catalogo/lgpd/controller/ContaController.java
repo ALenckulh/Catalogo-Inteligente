@@ -31,6 +31,10 @@ import com.catalogo.shared.ApiException;
 
 import jakarta.validation.Valid;
 
+/**
+ * "Minha conta" do cliente logado (PF/PJ). Toda rota usa o id do token, nunca um id da URL:
+ * cada um só vê e altera a própria conta. O token do admin recebe 403 aqui (SecurityConfig).
+ */
 @RestController
 @RequestMapping("/api/conta")
 public class ContaController {
@@ -41,16 +45,19 @@ public class ContaController {
         this.contaService = contaService;
     }
 
+    /** Dados e consentimentos vigentes, para a tela /conta. */
     @GetMapping
     public ContaResponse get(Authentication authentication) {
         return contaService.getConta(requireUserId(authentication));
     }
 
+    /** Corrige dados e/ou troca a senha. Sem @Valid: as regras ficam no service (DadosConta), iguais ao cadastro. */
     @PatchMapping
     public ContaResponse patch(Authentication authentication, @RequestBody PatchContaRequest request) {
         return contaService.patchConta(requireUserId(authentication), request);
     }
 
+    /** Liga/desliga cookies comportamentais e contato. Cada item vira uma linha nova (append-only). */
     @PostMapping("/consentimentos")
     public List<ConsentimentoResponse> consentimentos(
             Authentication authentication,
@@ -59,6 +66,7 @@ public class ContaController {
         return contaService.salvarConsentimentos(requireUserId(authentication), request);
     }
 
+    /** Portabilidade (LGPD art. 18): JSON por padrão ou ?formato=csv, baixado como arquivo. */
     @GetMapping("/exportar")
     public ResponseEntity<?> exportar(
             Authentication authentication,
@@ -79,6 +87,7 @@ public class ContaController {
         return ResponseEntity.ok(body);
     }
 
+    /** Pedido que o admin atende depois (correção, revogação, exclusão). 201 com a solicitação PENDENTE. */
     @PostMapping("/solicitacoes-lgpd")
     @ResponseStatus(HttpStatus.CREATED)
     public SolicitacaoLgpdResponse solicitar(
@@ -88,11 +97,16 @@ public class ContaController {
         return contaService.criarSolicitacao(requireUserId(authentication), request);
     }
 
+    /** Exclui a conta na hora: anonimiza os dados pessoais (não é DELETE físico). */
     @DeleteMapping
     public MessageResponse excluir(Authentication authentication) {
         return contaService.excluirConta(requireUserId(authentication));
     }
 
+    /**
+     * Id do cliente logado. Redundante com o SecurityConfig (que já exige login aqui), mas garante que
+     * o principal é um UsuarioPrincipal antes de usar o id.
+     */
     private static Long requireUserId(Authentication authentication) {
         if (authentication == null
                 || !authentication.isAuthenticated()

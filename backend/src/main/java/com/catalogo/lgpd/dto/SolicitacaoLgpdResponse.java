@@ -6,6 +6,7 @@ import com.catalogo.lgpd.domain.StatusSolicitacaoLgpd;
 import com.catalogo.lgpd.domain.TipoSolicitacaoLgpd;
 import com.catalogo.lgpd.entity.SolicitacaoLgpd;
 
+/** Solicitação vista pelo próprio titular (na exportação). atendidoEm nulo = ainda aberta. */
 public record SolicitacaoLgpdResponse(
         Long id,
         TipoSolicitacaoLgpd tipo,

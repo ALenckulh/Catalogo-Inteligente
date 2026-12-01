@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+/** Uma escolha do cliente; versaoTermos guarda qual texto ele leu ao decidir (prova do consentimento). */
 public record ConsentimentoItemRequest(
         @NotNull TipoConsentimento tipo,
         @NotNull Boolean aceito,

@@ -55,13 +55,18 @@ import jakarta.persistence.PersistenceContext;
 @Service
 public class AdminScoringService {
 
+    /** A simulação olha só o último ano de eventos (o mais antigo já decaiu quase a zero). */
     static final int JANELA_DIAS = 365;
     /** O backtest usa os primeiros 70% do histórico (por horário) para prever os 30% finais. */
     static final double PERCENTIL_CORTE = 0.7;
+    /** Quantos clientes listar como exemplo de mudança (a contagem total vem à parte). */
     static final int MAX_MUDANCAS = 10;
+    /** "Acerto top 3": a conversão caiu num dos 3 produtos de maior nota. */
     static final int TOP_N = 3;
+    /** Barras no gráfico de categorias favoritas. */
     static final int MAX_CATEGORIAS = 6;
 
+    // Para a consulta dos clientes da simulação (JPQL com subconsulta de consentimento).
     @PersistenceContext
     private EntityManager em;
 
@@ -82,6 +87,7 @@ public class AdminScoringService {
         this.scoreEngine = scoreEngine;
     }
 
+    /** Cliente na simulação: só id e nome para exibir; os dados vêm dos eventos e compras. */
     public record Cliente(Long id, String nome) {
     }
 
@@ -96,8 +102,11 @@ public class AdminScoringService {
         ScoringParams proposta = toParams(request.pesos(), request.decay());
         OffsetDateTime agora = OffsetDateTime.now();
 
+        // Carrega tudo uma vez e calcula na memória: duas contas por cliente sem ir ao banco de novo.
         List<Evento> eventos = eventoRepository.findAtivosDesde(agora.minusDays(JANELA_DIAS));
         List<Compra> compras = compraRepository.findAtivasComProduto();
+        // Clientes ativos cujo consentimento de cookies MAIS RECENTE é aceito: a subconsulta NOT EXISTS
+        // descarta quem aceitou e depois revogou (existe uma linha mais nova).
         List<Cliente> clientes = em.createQuery("""
                         SELECT u FROM Usuario u
                         WHERE u.deletedAt IS NULL AND u.tipo <> :admin
@@ -129,6 +138,8 @@ public class AdminScoringService {
         // Síncrono: adequado ao volume atual. Com muitos sujeitos, publicar na fila de scoring.
         ScoringParams params = scoreEngine.carregarParams();
         int total = 0;
+        // Inclui quem já tem nota gravada mas não tem mais eventos (ex.: apagados): o recálculo zera a nota velha.
+        // TreeSet: ordem por id, previsível em log e em teste.
         Set<Long> usuarios = new TreeSet<>(eventoRepository.findUsuarioIdsComEventos());
         usuarios.addAll(compraRepository.findUsuarioIdsComCompras());
         usuarios.addAll(scoreProdutoRepository.findUsuarioIdsComNota());
@@ -145,6 +156,7 @@ public class AdminScoringService {
         return total;
     }
 
+    /** Converte o pedido da tela (pesos e linhas de decaimento) nos parâmetros do cálculo, igual ao banco. */
     static ScoringParams toParams(List<PesosPatchRequest.Item> pesos, List<DecayPatchRequest.Item> decay) {
         Map<TipoEvento, Double> p = new EnumMap<>(TipoEvento.class);
         for (PesosPatchRequest.Item i : pesos) {
@@ -166,6 +178,7 @@ public class AdminScoringService {
             ScoringParams proposta,
             OffsetDateTime agora
     ) {
+        // Agrupa uma vez por usuário (visitante não entra: o impacto é sobre clientes cadastrados).
         Map<Long, List<Evento>> eventosPorUsuario = new HashMap<>();
         for (Evento e : eventos) {
             if (e.getUsuario() != null) {
@@ -174,6 +187,7 @@ public class AdminScoringService {
         }
         Map<Long, List<Compra>> comprasPorUsuario = agruparCompras(compras, null);
         Map<Long, String> nomesCategoria = nomesCategoria(eventos);
+        // categoriaId → quantos clientes a têm como favorita, em cada cenário.
         Map<Long, Long> favAtual = new HashMap<>();
         Map<Long, Long> favProposta = new HashMap<>();
         List<MudancaCategoria> mudancasCategoria = new ArrayList<>();
@@ -190,6 +204,7 @@ public class AdminScoringService {
         for (Cliente c : clientes) {
             List<Evento> ev = eventosPorUsuario.getOrDefault(c.id(), List.of());
             List<Compra> co = comprasPorUsuario.getOrDefault(c.id(), List.of());
+            // Mesma conta do motor, com os parâmetros de hoje (ra) e os propostos (rp).
             ScoreCalculator.Resultado ra = ScoreCalculator.calcular(ev, co, atual, agora);
             ScoreCalculator.Resultado rp = ScoreCalculator.calcular(ev, co, proposta, agora);
             double na = ra.notaMaxima();
@@ -213,6 +228,7 @@ public class AdminScoringService {
             NivelInteresse nivelP = NivelInteresse.deNota(np);
             distAtual.merge(nivelA, 1L, Long::sum);
             distProposta.merge(nivelP, 1L, Long::sum);
+            // Nota média só entre quem tem nota (NaN = sem nota não puxa a média para baixo).
             if (!Double.isNaN(na)) {
                 somaAtual += na;
                 somaProposta += np;
@@ -222,11 +238,13 @@ public class AdminScoringService {
             if (mudouNivel) {
                 mudam++;
             }
+            // Lista quem muda de nível ou de nota (≥ 0,05; abaixo disso é arredondamento).
             if (mudouNivel || (!Double.isNaN(na) && Math.abs(np - na) >= 0.05)) {
                 mudancas.add(new MudancaCliente(c.id(), c.nome(), nivelA, nivelP, nullIfNaN(na), nullIfNaN(np)));
             }
         }
 
+        // Primeiro quem muda de nível; depois, a maior diferença de nota.
         mudancas.sort(Comparator
                 .comparing((MudancaCliente m) -> m.nivelAtual() == m.nivelProposto())
                 .thenComparing(m -> -Math.abs(valor(m.notaProposta()) - valor(m.notaAtual()))));
@@ -303,6 +321,7 @@ public class AdminScoringService {
             ScoringParams atual,
             ScoringParams proposta
     ) {
+        // Corte no percentil 70 dos horários dos eventos; com menos de 2 horários distintos não há antes e depois.
         List<OffsetDateTime> horarios = eventos.stream().map(Evento::getOcorridoEm).sorted().toList();
         if (horarios.size() < 2 || horarios.getFirst().equals(horarios.getLast())) {
             return new Precisao(null, 0, 0, Confianca.BAIXA, null, null);
@@ -310,6 +329,8 @@ public class AdminScoringService {
         OffsetDateTime corte = horarios.get((int) Math.floor(PERCENTIL_CORTE * (horarios.size() - 1)));
         LocalDate diaCorte = Fuso.dia(corte);
 
+        // Chave do sujeito: "U12" (usuário) ou "V7" (visitante), para os dois caberem no mesmo mapa.
+        // antes = eventos usados para prever; convertidosDepois = quem converteu depois e em quais produtos.
         Map<String, List<Evento>> antes = new LinkedHashMap<>();
         Map<String, Set<Long>> convertidosDepois = new LinkedHashMap<>();
         for (Evento e : eventos) {
@@ -324,6 +345,7 @@ public class AdminScoringService {
                         .add(e.getProduto() != null ? e.getProduto().getId() : null);
             }
         }
+        // Compras antes do corte entram no cálculo; as de depois contam como conversão (o que se quer prever).
         Map<Long, List<Compra>> comprasAntes = agruparCompras(compras, c -> c.getDataCompra().isBefore(diaCorte));
         for (Compra c : compras) {
             if (!c.getDataCompra().isBefore(diaCorte) && c.getUsuarioId() != null) {
@@ -437,6 +459,7 @@ public class AdminScoringService {
 
     // ---------------------------------------------------------------- helpers
 
+    /** "U{id}" para usuário, "V{id}" para visitante; null se o evento não tem dono. */
     private static String sujeito(Evento e) {
         if (e.getUsuario() != null) {
             return "U" + e.getUsuario().getId();
@@ -447,6 +470,7 @@ public class AdminScoringService {
         return null;
     }
 
+    /** usuarioId → compras, opcionalmente filtradas (ex.: só antes do corte). */
     private static Map<Long, List<Compra>> agruparCompras(List<Compra> compras, Predicate<Compra> filtro) {
         Map<Long, List<Compra>> out = new HashMap<>();
         for (Compra c : compras) {
@@ -457,6 +481,7 @@ public class AdminScoringService {
         return out;
     }
 
+    /** Todos os níveis com 0: o gráfico mostra o nível mesmo sem ninguém nele. */
     private static Map<NivelInteresse, Long> contagemVazia() {
         Map<NivelInteresse, Long> m = new EnumMap<>(NivelInteresse.class);
         for (NivelInteresse n : NivelInteresse.values()) {
@@ -477,6 +502,7 @@ public class AdminScoringService {
         return v == null ? 0.0 : v;
     }
 
+    /** Nome para exibir: nome completo (PF), razão social (PJ) ou o e-mail. */
     private static String nome(Usuario u) {
         if (u.getNomeCompleto() != null) {
             return u.getNomeCompleto();

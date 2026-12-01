@@ -30,6 +30,7 @@ import com.catalogo.shared.PageResponse;
 
 import jakarta.validation.Valid;
 
+/** Clientes (PF/PJ) no painel: lista com filtros, detalhe com notas, exportação LGPD e compras. */
 @RestController
 @RequestMapping("/api/admin/usuarios")
 public class AdminUsuarioController {
@@ -42,6 +43,11 @@ public class AdminUsuarioController {
         this.contaService = contaService;
     }
 
+    /**
+     * Lista paginada. Filtros opcionais: tipo, categoria favorita, nota mínima, nível, busca (q: nome ou razão
+     * social; e-mail, documento e telefone só de quem consentiu contato) e ativo (true = não excluída,
+     * false = excluída). sort = "campo,asc|desc".
+     */
     @GetMapping
     public PageResponse<AdminUsuarioListItem> listar(
             @RequestParam(required = false) TipoUsuario tipo,
@@ -57,6 +63,7 @@ public class AdminUsuarioController {
         return usuarioService.listar(tipo, categoria, scoreMin, nivel, q, ativo, page, limit, sort);
     }
 
+    /** Ficha do cliente: dados, notas por produto e categoria, faixa de preço e compras. */
     @GetMapping("/{id}")
     public AdminUsuarioDetalhe detalhe(@PathVariable Long id) {
         return usuarioService.detalhe(id);
@@ -69,6 +76,7 @@ public class AdminUsuarioController {
         return contaService.exportar(id);
     }
 
+    /** Registra uma compra feita fora do sistema (venda pelo WhatsApp) e recalcula a nota. */
     @PostMapping("/{id}/compras")
     @ResponseStatus(HttpStatus.CREATED)
     public CompraResponse compra(
@@ -79,6 +87,7 @@ public class AdminUsuarioController {
         return usuarioService.registrarCompra(id, requireAdmin(authentication), request);
     }
 
+    /** Corrige uma compra registrada (substitui todos os campos) e recalcula a nota. */
     @PutMapping("/{id}/compras/{compraId}")
     public CompraResponse atualizarCompra(
             @PathVariable Long id,
@@ -90,6 +99,7 @@ public class AdminUsuarioController {
         return usuarioService.atualizarCompra(id, compraId, request);
     }
 
+    /** Exclui (soft delete) uma compra registrada por engano e recalcula a nota. */
     @DeleteMapping("/{id}/compras/{compraId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void excluirCompra(
@@ -101,6 +111,10 @@ public class AdminUsuarioController {
         usuarioService.excluirCompra(id, compraId);
     }
 
+    /**
+     * Id do admin logado. O SecurityConfig já exige ROLE_ADMIN em /api/admin/**; aqui garante o tipo
+     * e pega o id para gravar quem fez a alteração (atualizado_por, registrado_por).
+     */
     private static Long requireAdmin(Authentication authentication) {
         if (authentication == null
                 || !(authentication.getPrincipal() instanceof UsuarioPrincipal p)

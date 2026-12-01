@@ -47,12 +47,18 @@ import com.catalogo.shared.PageResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
+/**
+ * Clientes no painel do admin: lista com filtros, ficha detalhada e compras registradas.
+ * Respeita a LGPD na exibição: sem consentimento de contato, e-mails, telefone, documentos e idade ficam ocultos;
+ * sem consentimento de cookies, as notas não aparecem.
+ */
 @Service
 public class AdminUsuarioService {
 
     /** Limite da coluna compra.valor_total, numeric(12,2). */
     private static final BigDecimal TOTAL_MAX = new BigDecimal("9999999999.99");
 
+    // Só para a consulta do nome da categoria no detalhe.
     @PersistenceContext
     private EntityManager em;
 
@@ -100,13 +106,18 @@ public class AdminUsuarioService {
             Integer limit,
             String sort
     ) {
+        // Página a partir de 0; tamanho padrão 20, no máximo 100.
         int pageIndex = page == null || page < 0 ? 0 : page;
         int size = limit == null || limit < 1 ? 20 : Math.min(limit, 100);
         FiltroUsuarios filtro = new FiltroUsuarios(tipo, categoria, scoreMin, nivel, q, ativo);
 
+        // 1) Query nativa filtra, ordena e pagina, trazendo id + colunas calculadas (nota, categoria...).
         List<Object[]> rows = analyticsRepository.usuarios(filtro, sort, size, (long) pageIndex * size);
         long total = analyticsRepository.countUsuarios(filtro);
 
+        // 2) Carrega os usuários da página numa consulta só e junta com as colunas calculadas.
+        //    Posições de r: 0 id, 1 nota máxima, 2 categoria favorita, 3 última atividade, 4 próxima compra,
+        //    5 contato visível (consentiu contato), 6 interesse visível (consentiu cookies).
         Map<Long, Usuario> porId = usuarioRepository.findAllById(rows.stream().map(r -> toLong(r[0])).toList())
                 .stream()
                 .collect(Collectors.toMap(Usuario::getId, Function.identity()));
@@ -119,6 +130,7 @@ public class AdminUsuarioService {
         return new PageResponse<>(items, pageIndex, size, total);
     }
 
+    /** Ficha do cliente. Conta excluída também abre (anonimizada); id de admin responde 404. */
     @Transactional(readOnly = true)
     public AdminUsuarioDetalhe detalhe(Long id) {
         Usuario u = usuarioRepository.findById(id)
@@ -127,6 +139,7 @@ public class AdminUsuarioService {
             throw new ApiException("NOT_FOUND", "Usuário não encontrado", HttpStatus.NOT_FOUND);
         }
 
+        // Consentimentos vigentes decidem o que o admin pode ver (LGPD: finalidade consentida).
         boolean contato = consentimentoService.aceitaContato(id);
         boolean interesse = consentimentoService.aceitaCookies(id);
 
@@ -148,6 +161,7 @@ public class AdminUsuarioService {
         FaixaPrecoRow faixa = FaixaPrecoRow.from(
                 interesse ? faixaPrecoUsuarioRepository.findByUsuarioId(id).orElse(null) : null
         );
+        // Compras aparecem sempre: são registro comercial, não dado de navegação.
         List<CompraResponse> compras = compraRepository.findByUsuarioIdAndDeletedAtIsNull(id).stream()
                 .map(CompraResponse::from)
                 .toList();
@@ -179,6 +193,7 @@ public class AdminUsuarioService {
         return CompraResponse.from(compra);
     }
 
+    /** Corrige a compra (todos os campos) e recalcula a nota na hora. */
     @Transactional
     public CompraResponse atualizarCompra(Long usuarioId, Long compraId, RegistrarCompraRequest request) {
         Compra compra = compraDoUsuario(usuarioId, compraId);
@@ -192,6 +207,7 @@ public class AdminUsuarioService {
         return CompraResponse.from(compra);
     }
 
+    /** Validações comuns a registrar e editar; o total é sempre calculado aqui, nunca vem do navegador. */
     private static void preencher(Compra compra, Produto produto, RegistrarCompraRequest request) {
         if (request.data().isAfter(Fuso.hoje())) {
             throw new ApiException("VALIDATION_ERROR", "A data da compra não pode ser futura", HttpStatus.BAD_REQUEST);
@@ -218,11 +234,14 @@ public class AdminUsuarioService {
         scoreEngine.recalc(usuarioId, null);
     }
 
+    /** A compra precisa ser deste usuário e ativa: impede editar compra de outro cliente trocando o id na URL. */
     private Compra compraDoUsuario(Long usuarioId, Long compraId) {
         return compraRepository.findById(compraId)
                 .filter(c -> c.getUsuarioId().equals(usuarioId) && c.getDeletedAt() == null)
                 .orElseThrow(() -> new ApiException("NOT_FOUND", "Compra não encontrada", HttpStatus.NOT_FOUND));
     }
+
+    // Conversores das colunas da query nativa (o tipo Java devolvido pelo driver varia).
 
     private static Long toLong(Object o) {
         return ((Number) o).longValue();

@@ -26,6 +26,7 @@ import com.catalogo.catalog.repository.ProdutoRepository;
 import com.catalogo.shared.ApiException;
 import com.catalogo.shared.PageResponse;
 
+/** Regras do cadastro de produtos pelo admin. */
 @Service
 public class AdminProdutoService {
 
@@ -43,13 +44,17 @@ public class AdminProdutoService {
         this.imagemArquivoRepository = imagemArquivoRepository;
     }
 
+    /** URL de imagem enviada pelo próprio catálogo (POST /imagens): produtos/imagens/{id}. */
     private static final Pattern IMAGEM_ENVIADA = Pattern.compile("produtos/imagens/(\\d{1,18})");
+    /** Imagem hospedada fora (qualquer http/https). */
     private static final Pattern IMAGEM_EXTERNA = Pattern.compile("https?://\\S+");
+    /** Colunas que a lista aceita ordenar; lista fechada para o usuário não ordenar por campo interno. */
     private static final Set<String> SORT_FIELDS = Set.of("nome", "slug", "preco", "updatedAt");
 
     /** @param sort "campo,asc|desc" com campo em {@link #SORT_FIELDS}; inválido ou nulo = id desc. */
     @Transactional(readOnly = true)
     public PageResponse<ProdutoResponse> listar(String q, Boolean ativo, Integer page, Integer limit, String sort) {
+        // Página a partir de 0; tamanho padrão 20, no máximo 100. Busca em branco = sem filtro de texto.
         int pageIndex = page == null || page < 0 ? 0 : page;
         int size = limit == null || limit < 1 ? 20 : Math.min(limit, 100);
         String query = q == null || q.isBlank() ? null : q.trim();
@@ -58,6 +63,7 @@ public class AdminProdutoService {
         return PageResponse.from(result.map(p -> ProdutoResponse.from(p, true)));
     }
 
+    /** "nome,desc" → Sort; campo fora da lista é ignorado (vale o padrão). */
     private static Sort parseSort(String sort) {
         if (sort != null) {
             String[] parts = sort.split(",", -1);
@@ -71,6 +77,7 @@ public class AdminProdutoService {
         return Sort.by(Sort.Direction.DESC, "id");
     }
 
+    /** Com categoria e imagens carregadas (findByIdWithDetails), sem consultas extras ao montar a resposta. */
     @Transactional(readOnly = true)
     public ProdutoResponse getById(Long id) {
         Produto p = produtoRepository.findByIdWithDetails(id)
@@ -78,6 +85,7 @@ public class AdminProdutoService {
         return ProdutoResponse.from(p, true);
     }
 
+    /** Slug único (ignora maiúsculas) e categoria existente; senão 409 ou 404. */
     @Transactional
     public ProdutoResponse criar(ProdutoInput input) {
         if (produtoRepository.existsBySlugIgnoreCase(input.slug().trim())) {
@@ -89,9 +97,11 @@ public class AdminProdutoService {
         Produto p = new Produto();
         applyCreate(p, input, cat);
         p = produtoRepository.save(p);
+        // Relê com os detalhes para a resposta trazer categoria e imagens como ficaram gravadas.
         return ProdutoResponse.from(produtoRepository.findByIdWithDetails(p.getId()).orElse(p), true);
     }
 
+    /** PATCH: só os campos não nulos mudam. Trocar o slug confere se o novo está livre. */
     @Transactional
     public ProdutoResponse patch(Long id, PatchProdutoRequest input) {
         Produto p = produtoRepository.findByIdWithDetails(id)
@@ -131,6 +141,10 @@ public class AdminProdutoService {
         return ProdutoResponse.from(p, true);
     }
 
+    /**
+     * Desativa em vez de apagar: eventos, compras e notas apontam para o produto (FK), e o histórico
+     * do cliente continua fazendo sentido. Some do catálogo público, que só lista ativos.
+     */
     @Transactional
     public void deletar(Long id) {
         Produto p = produtoRepository.findById(id)
@@ -139,6 +153,7 @@ public class AdminProdutoService {
         p.setUpdatedAt(OffsetDateTime.now());
     }
 
+    /** Preenche um produto novo. Sem "ativo" no pedido, nasce inativo (rascunho). */
     private void applyCreate(Produto p, ProdutoInput input, Categoria cat) {
         p.setNome(input.nome());
         p.setSlug(input.slug().trim());
@@ -169,6 +184,7 @@ public class AdminProdutoService {
         return limpa;
     }
 
+    /** Substitui todas as imagens pela lista recebida; URL vazia é pulada e a ordem padrão é a da lista. */
     private void replaceImagens(Produto p, java.util.List<ProdutoInput.ImagemInput> imagens) {
         p.getImagens().clear();
         short i = 0;

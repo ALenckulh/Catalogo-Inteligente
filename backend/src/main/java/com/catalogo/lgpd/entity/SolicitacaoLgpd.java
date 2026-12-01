@@ -21,6 +21,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+/**
+ * Registro de cada pedido do titular e de como foi atendido (tabela solicitacao_lgpd). Serve de prova de que
+ * a loja atendeu a LGPD; por isso nunca é apagado, nem quando a conta é excluída (fica ligado à conta anônima).
+ */
 @Entity
 @Table(name = "solicitacao_lgpd")
 public class SolicitacaoLgpd {
@@ -33,6 +37,7 @@ public class SolicitacaoLgpd {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
+    // Enums do Postgres (CREATE TYPE): NAMED_ENUM faz o Hibernate enviar o valor com o tipo certo.
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false, columnDefinition = "tipo_solicitacao_lgpd")
@@ -46,9 +51,11 @@ public class SolicitacaoLgpd {
     @Column(name = "solicitado_em", nullable = false)
     private OffsetDateTime solicitadoEm = OffsetDateTime.now();
 
+    /** Quando foi encerrada (ATENDIDA ou REJEITADA); nulo enquanto aberta. */
     @Column(name = "atendido_em")
     private OffsetDateTime atendidoEm;
 
+    /** Detalhes do pedido e/ou resposta do admin. */
     @Column(columnDefinition = "TEXT")
     private String observacoes;
 

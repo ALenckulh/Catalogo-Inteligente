@@ -5,6 +5,7 @@ import java.time.LocalDate;
 
 import com.catalogo.catalog.entity.Compra;
 
+/** Compra registrada pelo admin, como aparece na ficha do cliente (com as observações internas). */
 public record CompraResponse(
         Long id,
         Long usuarioId,

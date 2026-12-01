@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
+/** Novos pesos, um ou mais tipos de evento. Peso de 0 (desliga a métrica) a 9,9999 (limite da coluna). */
 public record PesosPatchRequest(@NotEmpty @Valid List<Item> pesos) {
     public record Item(
             @NotNull TipoEvento tipoEvento,

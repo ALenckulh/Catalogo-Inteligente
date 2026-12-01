@@ -14,6 +14,7 @@ import com.catalogo.auth.entity.Usuario;
 import com.catalogo.auth.repository.UsuarioRepository;
 import com.catalogo.shared.ApiException;
 
+/** Conta do próprio admin. Mesmas regras de telefone e senha do cliente (DadosConta). */
 @Service
 public class AdminContaService {
 
@@ -36,10 +37,12 @@ public class AdminContaService {
         return UsuarioResponse.from(requireAdmin(adminId));
     }
 
+    /** Campo nulo não altera. Diferente do cliente, o admin pode trocar o e-mail (de login). */
     @Transactional
     public AdminContaResponse patch(Long adminId, PatchAdminContaRequest request) {
         Usuario u = requireAdmin(adminId);
         if (request.email() != null && !request.email().isBlank()) {
+            // Mesmo formato do cadastro (sem espaços, minúsculo) e único: 409 se outra conta já usa.
             String email = request.email().trim().toLowerCase();
             if (!email.equalsIgnoreCase(u.getEmail()) && usuarioRepository.existsByEmailIgnoreCase(email)) {
                 throw new ApiException("EMAIL_EXISTS", "E-mail já cadastrado", HttpStatus.CONFLICT);
@@ -56,12 +59,14 @@ public class AdminContaService {
             if (request.senhaAtual() == null || !passwordEncoder.matches(request.senhaAtual(), u.getSenhaHash())) {
                 throw new ApiException("INVALID_PASSWORD", "Senha atual inválida", HttpStatus.BAD_REQUEST);
             }
+            // Invalida os tokens anteriores (sessoesValidasDesde); o novo token vai na resposta.
             u.trocarSenha(passwordEncoder.encode(DadosConta.senha(request.novaSenha())));
         }
         u = usuarioRepository.save(u);
         return new AdminContaResponse(UsuarioResponse.from(u), trocaSenha ? jwtService.generate(u) : null);
     }
 
+    /** Conta do id do token, não excluída. Que é ADMIN, o controller já conferiu. */
     private Usuario requireAdmin(Long id) {
         return usuarioRepository.findById(id)
                 .filter(u -> u.getDeletedAt() == null)

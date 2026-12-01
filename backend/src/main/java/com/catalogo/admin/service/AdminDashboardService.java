@@ -26,10 +26,13 @@ import com.catalogo.auth.domain.TipoUsuario;
 import com.catalogo.auth.repository.UsuarioRepository;
 import com.catalogo.catalog.repository.ProdutoRepository;
 
+/** Monta o dashboard do admin a partir de consultas agregadas (AdminAnalyticsRepository). */
 @Service
 public class AdminDashboardService {
 
+    /** Quantos leads aparecem na tabela "mais quentes". */
     private static final int LEADS_LIMIT = 10;
+    /** Dias do gráfico de contatos por dia (hoje incluído). */
     private static final int CONTATOS_SERIE_DIAS = 14;
 
     private final UsuarioRepository usuarioRepository;
@@ -49,8 +52,10 @@ public class AdminDashboardService {
     @Transactional(readOnly = true)
     public AdminDashboardResponse dashboard() {
         OffsetDateTime since7 = OffsetDateTime.now().minusDays(7);
+        // Começa à meia-noite de Brasília: o gráfico mostra 14 dias inteiros, não 14 × 24 h a partir de agora.
         OffsetDateTime since14Dias = Fuso.inicioDoDia(Fuso.hoje().minusDays(CONTATOS_SERIE_DIAS - 1L));
 
+        // Cartões do topo: clientes ativos, produtos ativos, contatos pelo WhatsApp em 7 dias e leads Quentes.
         AdminKpis kpis = new AdminKpis(
                 usuarioRepository.countByTipoNotAndDeletedAtIsNull(TipoUsuario.ADMIN),
                 produtoRepository.countByAtivoTrue(),
@@ -58,6 +63,8 @@ public class AdminDashboardService {
                 analyticsRepository.countLeadsScoreAlto(NivelInteresse.ALTO)
         );
 
+        // Query nativa devolve Object[]: as posições seguem a ordem do SELECT em topLeads
+        // (id, nome, tipo, email, telefone, nota máxima, categoria favorita, última atividade, próxima compra).
         List<AdminLeadItem> leads = new ArrayList<>();
         for (Object[] row : analyticsRepository.topLeads(LEADS_LIMIT)) {
             leads.add(new AdminLeadItem(
@@ -73,6 +80,7 @@ public class AdminDashboardService {
             ));
         }
 
+        // Gráficos: clientes por nível (Quente/Morno/Frio), contatos por dia e leads por categoria.
         List<ScoreFaixaItem> dist = analyticsRepository.scoreDistribution(NivelInteresse.ALTO, NivelInteresse.MORNO_MIN).stream()
                 .map(r -> new ScoreFaixaItem(String.valueOf(r[0]), ((Number) r[1]).longValue()))
                 .toList();
@@ -85,6 +93,8 @@ public class AdminDashboardService {
 
         return new AdminDashboardResponse(kpis, leads, new AdminDashboardSeries(dist, porDia, porCat));
     }
+
+    // Conversores: o tipo Java que o driver devolve numa query nativa varia (BigDecimal, Double, Timestamp...).
 
     private static BigDecimal toBigDecimal(Object o) {
         if (o == null) {

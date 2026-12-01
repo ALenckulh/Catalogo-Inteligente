@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.catalogo.admin.dto.AdminDashboardResponse;
 import com.catalogo.admin.service.AdminDashboardService;
 
+/** Primeira tela do painel: indicadores, leads mais quentes e gráficos. */
 @RestController
 @RequestMapping("/api/admin/dashboard")
 public class AdminDashboardController {
@@ -17,6 +18,7 @@ public class AdminDashboardController {
         this.dashboardService = dashboardService;
     }
 
+    /** Tudo do dashboard numa resposta só (uma ida ao servidor para montar a tela). */
     @GetMapping
     public AdminDashboardResponse get() {
         return dashboardService.dashboard();
