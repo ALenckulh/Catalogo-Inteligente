@@ -1,64 +1,41 @@
 # Portfólio — Catálogo Inteligente
 
-Documento curto de alinhamento com o [Playbook da Católica SC](https://github.com/CatolicaSC-Portfolio/The-Portfolio-Playbook).
+Alinhamento com o [Playbook da Católica SC](https://github.com/CatolicaSC-Portfolio/The-Portfolio-Playbook). Visão geral do projeto e como rodar: [README da raiz](../README.md); documentação completa: [índice](README.md).
 
 ## Linha de projeto
 
-**Web Apps** — [direction oficial](https://github.com/CatolicaSC-Portfolio/The-Portfolio-Playbook/blob/main/directions/portfolio-directions-webapp.md).
+**Web Apps** ([direction oficial](https://github.com/CatolicaSC-Portfolio/The-Portfolio-Playbook/blob/main/directions/portfolio-directions-webapp.md)): aplicação web completa (Next.js + Spring Boot + PostgreSQL), com mensageria e área administrativa. Não é da linha **IA**: o motor entregue é scoring por regras com decaimento, não um modelo treinado.
 
-O núcleo é uma aplicação web completa (Next.js + Spring Boot + PostgreSQL), com arquitetura em camadas, mensageria e área administrativa. A linha **IA** não é a linha oficial deste projeto: o motor entregue é **scoring por regras + decay**, não um pipeline ML/DL.
+## Posicionamento
 
-## Posicionamento (tema)
-
-Não é um e-commerce genérico (carrinho, frete, pagamento). É um **catálogo B2B** focado em:
-
-1. Coleta de comportamento de visitantes e usuários
-2. Score de intenção de compra (Camadas 1 e 2)
-3. **Leads priorizados** para o dono do catálogo
-4. Conversão externa (ex. WhatsApp)
-
-Isso diferencia o trabalho de lojas virtuais genéricas (tema marcado como evitar no Playbook).
+Não é um e-commerce genérico (tema que o Playbook pede para evitar): não tem carrinho, frete nem pagamento. É um **catálogo B2B** que coleta o comportamento de visitantes e clientes, calcula a intenção de compra e entrega **leads priorizados** à loja; a venda fecha fora, no WhatsApp.
 
 ## Diferenciais técnicos
 
 | Item | Papel |
-|------|--------|
-| RabbitMQ | Eventos comportamentais assíncronos; API não bloqueia na gravação/score |
-| Dashboard admin | KPIs, leads, detalhe por usuário, CRUD de produtos, pesos/λ |
-| JWT | Auth consumidor e admin |
-| LGPD | Consentimento, exportação, exclusão / solicitações |
-
-## Documentação e run local
-
-| Recurso | Onde |
-|---------|------|
-| Visão, RF, arquitetura, API | [frontend/docs/](../frontend/docs/) |
-| Backend | [backend/README.md](../backend/README.md) |
-| Banco + RabbitMQ | [database/README.md](../database/README.md) |
-| Visão geral do repo | [README.md](../README.md) |
-
-Wiki do GitHub: a popular a partir destes docs (fase posterior do plano de conformidade).
+|---|---|
+| RabbitMQ | Eventos gravados e notas recalculadas de forma assíncrona; a API responde sem esperar |
+| Dashboard admin | KPIs, leads, detalhe por cliente, produtos, compras e configuração dos pesos com prévia |
+| JWT | Login de cliente e de admin, com revogação no logout |
+| LGPD | Aceite registrado, opções de privacidade, ocultação no admin, cópia e exclusão por anonimização ([15-LGPD](15-LGPD.md)) |
 
 ## CI / SonarCloud
 
-Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — jobs `backend`, `frontend`, `sonar` em push/PR para `main`.
+Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), em push e PR para `main`, com três jobs:
 
-Gates locais (também no CI):
+| Job | Gate |
+|---|---|
+| `backend` | `./gradlew test jacocoTestCoverageVerification` (≥ 75% de linhas) |
+| `frontend` | lint, typecheck e `npm run test:coverage` (≥ 25%) |
+| `sonar` | Análise no SonarCloud, depois dos dois |
 
-- Backend: `./gradlew test jacocoTestCoverageVerification` (≥75%)
-- Frontend: `npm run test:coverage` (≥25%)
+**Configurar o SonarCloud (uma vez):**
+1. Importar o repositório `ALenckulh/Catalogo-Inteligente` no [SonarCloud](https://sonarcloud.io).
+2. Em GitHub → Settings → Secrets and variables → Actions, criar o secret `SONAR_CLOUD` com o token.
+3. Conferir se `sonar.organization` e `sonar.projectKey` em [`sonar-project.properties`](../sonar-project.properties) batem com o projeto criado.
 
-### Configurar SonarCloud (uma vez)
+Sem o secret, `backend` e `frontend` continuam validando o código; só o `sonar` falha.
 
-1. Criar conta/projeto em [SonarCloud](https://sonarcloud.io) e importar o repo GitHub `ALenckulh/Catalogo-Inteligente`
-2. No GitHub → **Settings → Secrets and variables → Actions**: criar `SONAR_TOKEN` (token do SonarCloud)
-3. Conferir [`sonar-project.properties`](../sonar-project.properties): `sonar.organization` e `sonar.projectKey` devem bater com o projeto criado no SonarCloud (ajuste se o import gerar outros IDs)
-4. Após o push, checks esperados: `backend`, `frontend`, `sonar`
+## Pendências
 
-Sem `SONAR_TOKEN`, os jobs de teste ainda validam o código; o job `sonar` falha até o secret existir.
-
-## Pendências explícitas (fora deste alinhamento)
-
-- **Hospedagem pública** em cloud permitida (AWS/GCP/Azure etc.) — obrigatória para Demo Day; **não** Vercel/Netlify/Render
-- Observabilidade (Actuator) e Wiki — fases seguintes
-- Poster + QR apontando para URL pública
+- Observabilidade: hoje há só o `GET /api/health`.
