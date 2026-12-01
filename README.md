@@ -39,7 +39,6 @@ Navegação → API → RabbitMQ → worker (grava o evento e recalcula a nota) 
 | [backend/](./backend/README.md) | Spring Boot: API REST, worker do RabbitMQ e motor de score |
 | [database/](./database/README.md) | Docker Compose (Postgres, RabbitMQ), migrations Flyway e dados de demonstração |
 | [docs/](./docs/README.md) | Documentação do TCC: requisitos, especificação, arquitetura, API, LGPD |
-| `scripts/` | Publicação dos docs na wiki do GitHub |
 | `.github/` | CI: testes, cobertura e SonarCloud |
 
 ## Stack
@@ -71,7 +70,7 @@ bash database/seed/recarregar-demo.sh
 cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 
-Contas de demonstração: admin `admin@catalogo.local` / `admin123`; clientes com a senha `demo123` (ex.: `juliana.rpereira@gmail.com`). Detalhes em cada README.
+Contas de demonstração (admin e clientes): veja [database/README.md](./database/README.md).
 
 ## Documentação
 

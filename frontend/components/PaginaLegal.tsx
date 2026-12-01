@@ -6,7 +6,6 @@ import {
   DocumentoLegal,
   LEGAL_ATUALIZACAO,
   PRIVACIDADE,
-  TERMOS,
   idDaSecao,
   tituloNumerado,
   type DocumentoLegalDados,
@@ -17,7 +16,6 @@ const { Title, Text } = Typography
 
 /** Página dos Termos. A Política (/privacidade) usa o formato do modal: DocumentoLegalCompacto. */
 export function PaginaLegal({ doc }: { doc: DocumentoLegalDados }) {
-  const outro = doc.id === 'termos' ? PRIVACIDADE : TERMOS
   return (
     <article aria-labelledby={`${doc.id}-title`} className="page">
       <div>
@@ -25,7 +23,7 @@ export function PaginaLegal({ doc }: { doc: DocumentoLegalDados }) {
           {doc.titulo}
         </Title>
         <Text type="secondary">
-          {LEGAL_ATUALIZACAO} · Veja também <Link href={`/${outro.id}`}>{outro.titulo}</Link>
+          {LEGAL_ATUALIZACAO} · Veja também <Link href={`/${PRIVACIDADE.id}`}>{PRIVACIDADE.titulo}</Link>
         </Text>
       </div>
 

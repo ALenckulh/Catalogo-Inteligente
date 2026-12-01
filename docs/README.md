@@ -32,4 +32,4 @@ Documentação do TCC em Engenharia de Software: plataforma de catálogo B2B com
 4. **Arquitetura** — para entender como as peças se conectam.
 5. **Metodologia e Cronograma** — para entender o plano de execução acadêmica.
 
-Estes documentos também são publicados na [Wiki do GitHub](https://github.com/ALenckulh/Catalogo-Inteligente/wiki). A fonte é este diretório: edite aqui e rode `python scripts/publicar_wiki.py`.
+Uma cópia destes documentos está na [Wiki do GitHub](https://github.com/ALenckulh/Catalogo-Inteligente/wiki). A fonte é este diretório.

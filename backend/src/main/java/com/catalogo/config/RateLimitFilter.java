@@ -1,7 +1,6 @@
 package com.catalogo.config;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -9,11 +8,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.catalogo.eventos.service.EventoService;
+import com.catalogo.shared.ErrorResponse;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
@@ -85,11 +84,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     static void recusar(HttpServletResponse response) throws IOException {
-        response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader("Retry-After", "60");
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write("{\"code\":\"RATE_LIMIT\",\"message\":\"Muitas tentativas. Aguarde um minuto.\"}");
+        ErrorResponse.escrever(response, HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT", "Muitas tentativas. Aguarde um minuto.");
     }
 
     /** Chave do balde: eventos por cookie do visitante (ou IP); demais rotas por IP + rota. */

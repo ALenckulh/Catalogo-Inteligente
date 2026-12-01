@@ -130,7 +130,7 @@ export const LAMBDA_PADRAO = 0.0077
 export const BOOST_PADRAO = 1
 export const PAUSA_PADRAO = 60
 
-function entraNoDivisor(tipo: TipoMetrica): boolean {
+export function entraNoDivisor(tipo: TipoMetrica): boolean {
   const e = EVENTOS_SCORING[tipo]
   return e?.alvo !== 'categoria' && !e?.foraDoDivisor
 }

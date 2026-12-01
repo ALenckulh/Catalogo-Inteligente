@@ -36,7 +36,7 @@ class CalibracaoPadraoTest {
             TipoEvento.TEMPO_PAGINA, 0.2,
             TipoEvento.COMPRA, 1.0,
             TipoEvento.RETORNO_PAGINA, 0.0
-    ), ScoringParams.LAMBDA_PADRAO, 1.0, Map.of(), Map.of());
+    ), ScoringParams.LAMBDA_PADRAO, 1.0, Map.of(), Map.of(), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
 
     private final List<Evento> eventos = new ArrayList<>();
 

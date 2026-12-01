@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Flex, Slider, Tooltip, Typography } from '@/components/ui'
-import { EVENTOS_SCORING, ORDEM_EVENTOS, descricaoCompleta, formatPontos, pontosPorAcao } from '@/lib/scoring'
+import { EVENTOS_SCORING, ORDEM_EVENTOS, descricaoCompleta, entraNoDivisor, formatPontos, pontosPorAcao } from '@/lib/scoring'
 import { palette } from '@/lib/theme/tokens'
 import type { PesoMetrica, TipoMetrica } from '@/lib/types'
 import { HelpTitle } from '../../_components/HelpTitle'
@@ -132,7 +132,7 @@ export function LinhaPeso({
 /** Barra com a fatia de cada ação no peso total (equivale à divisão dos pontos). */
 export function ComposicaoNota({ pesos }: { pesos: PesoMetrica[] }) {
   const pontos = pontosPorAcao(pesos)
-  const fatias = ORDEM_EVENTOS.filter((t) => EVENTOS_SCORING[t].alvo !== 'categoria' && !EVENTOS_SCORING[t].foraDoDivisor)
+  const fatias = ORDEM_EVENTOS.filter(entraNoDivisor)
     .map((t) => ({ tipo: t, pct: pontos[t] ?? 0, peso: pesos.find((p) => p.tipoEvento === t)?.peso ?? 0 }))
     .filter((f) => f.peso > 0)
   return (

@@ -93,7 +93,7 @@ class ScoreCalculatorTest {
     void filtroAntigoDecaiComLambdaDaCategoria() {
         ScoringParams params = new ScoringParams(
                 Map.of(TipoEvento.CONTATO_WHATSAPP, 1.0, TipoEvento.FILTRO_APLICADO, 1.0),
-                0.01, 1.0, Map.of(2L, 0.05), Map.of());
+                0.01, 1.0, Map.of(2L, 0.05), Map.of(), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
 
         double recente = ScoreCalculator.calcular(List.of(filtro(2L, AGORA)), List.of(), params, AGORA).notasCategoria().get(2L);
         double antigo = ScoreCalculator.calcular(List.of(filtro(2L, AGORA.minusDays(30))), List.of(), params, AGORA).notasCategoria().get(2L);
@@ -124,8 +124,8 @@ class ScoreCalculatorTest {
         Produto p = produto(10L, 1L);
         List<Evento> eventos = List.of(evento(TipoEvento.VISUALIZACAO_PRODUTO, p, AGORA.minusDays(30)));
         Map<TipoEvento, Double> pesos = Map.of(TipoEvento.VISUALIZACAO_PRODUTO, 1.0);
-        ScoringParams lento = new ScoringParams(pesos, 0.01, 1.0, Map.of(), Map.of());
-        ScoringParams rapido = new ScoringParams(pesos, 0.05, 1.0, Map.of(), Map.of());
+        ScoringParams lento = new ScoringParams(pesos, 0.01, 1.0, Map.of(), Map.of(), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
+        ScoringParams rapido = new ScoringParams(pesos, 0.05, 1.0, Map.of(), Map.of(), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
 
         assertTrue(ScoreCalculator.calcular(eventos, List.of(), rapido, AGORA).notaMaxima()
                 < ScoreCalculator.calcular(eventos, List.of(), lento, AGORA).notaMaxima());
@@ -193,7 +193,7 @@ class ScoreCalculatorTest {
     @Test
     void umaCompraDaBonusEFaixaSemPontos() {
         ScoringParams params = new ScoringParams(
-                Map.of(TipoEvento.VISUALIZACAO_PRODUTO, 1.0, TipoEvento.CONTATO_WHATSAPP, 3.0), 0.01, 1.5, Map.of(), Map.of());
+                Map.of(TipoEvento.VISUALIZACAO_PRODUTO, 1.0, TipoEvento.CONTATO_WHATSAPP, 3.0), 0.01, 1.5, Map.of(), Map.of(), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
         Produto p = produto(10L, 1L);
         List<Evento> visto = List.of(evento(TipoEvento.VISUALIZACAO_PRODUTO, p, AGORA));
 
@@ -375,7 +375,7 @@ class ScoreCalculatorTest {
     }
 
     private static ScoringParams params(Map<TipoEvento, Double> pesos) {
-        return new ScoringParams(pesos, 0.01, 1.0, Map.of(), Map.of());
+        return new ScoringParams(pesos, 0.01, 1.0, Map.of(), Map.of(), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
     }
 
     static Produto produto(Long id, Long categoriaId) {

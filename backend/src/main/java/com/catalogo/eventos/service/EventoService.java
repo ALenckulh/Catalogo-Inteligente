@@ -82,7 +82,7 @@ public class EventoService {
         } else {
             UUID cookieId = parseCookie(cookieHeader);
             Visitante visitante = visitanteService.requireByCookie(cookieId);
-            consentimentoService.exigirDoVisitante(visitante);
+            consentimentoService.exigir(visitante.getAceiteCookiesEm() != null);
             visitanteId = visitante.getId();
             sessao = visitanteService.resolveSessaoForVisitante(visitante, request.sessaoId());
         }

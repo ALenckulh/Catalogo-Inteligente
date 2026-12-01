@@ -1,15 +1,12 @@
 package com.catalogo.config;
 
 import jakarta.servlet.DispatcherType;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -21,8 +18,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import com.catalogo.auth.security.JwtAuthenticationFilter;
-
-import jakarta.servlet.http.HttpServletResponse;
+import com.catalogo.shared.ErrorResponse;
 
 @Configuration
 @EnableWebSecurity
@@ -69,19 +65,11 @@ public class SecurityConfig {
                 // o padrão passa por /error, que também exige login e virava 401 (o front trata 401 como sessão expirada).
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) ->
-                                responder(response, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Não autenticado"))
+                                ErrorResponse.escrever(response, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Não autenticado"))
                         .accessDeniedHandler((request, response, e) ->
-                                responder(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "Acesso negado")))
+                                ErrorResponse.escrever(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "Acesso negado")))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         limitePorUsuario.ifAvailable(filtro -> http.addFilterAfter(filtro, JwtAuthenticationFilter.class));
         return http.build();
-    }
-
-    private static void responder(HttpServletResponse response, HttpStatus status, String code, String message)
-            throws IOException {
-        response.setStatus(status.value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write("{\"code\":\"" + code + "\",\"message\":\"" + message + "\"}");
     }
 }

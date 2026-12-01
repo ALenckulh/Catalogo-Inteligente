@@ -109,7 +109,7 @@ class AdminScoringServiceTest {
             eventos.add(evento(1L, TipoEvento.VISUALIZACAO_PRODUTO, p30, T0));
         }
         // bônus de +50% na categoria 1, que teve contato recente: ela passa a 2 na frente
-        ScoringParams bonusCat1 = new ScoringParams(BOM.pesos(), 0.01, 1.0, Map.of(), Map.of(1L, 1.5));
+        ScoringParams bonusCat1 = new ScoringParams(BOM.pesos(), 0.01, 1.0, Map.of(), Map.of(1L, 1.5), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
 
         var impacto = AdminScoringService.calcularImpacto(
                 List.of(new AdminScoringService.Cliente(1L, "Um")), eventos, List.of(), BOM, bonusCat1, T0.plusHours(1));
@@ -203,7 +203,7 @@ class AdminScoringServiceTest {
                 TipoEvento.CONTATO_WHATSAPP, contato,
                 TipoEvento.FAVORITAR, favoritar,
                 TipoEvento.VISUALIZACAO_PRODUTO, visualizacao
-        ), 0.01, 1.0, Map.of(), Map.of());
+        ), 0.01, 1.0, Map.of(), Map.of(), ScoringParams.BOOST_PADRAO, Map.of(), ScoringParams.PAUSA_PADRAO);
     }
 
     private static double[] n(double nota, int positivo) {

@@ -56,16 +56,8 @@ public record ScoringParams(
         recorrenciaPorCategoria = Map.copyOf(recorrenciaPorCategoria);
     }
 
-    /** Sem bônus de recorrência e com a pausa padrão. */
-    public ScoringParams(
-            Map<TipoEvento, Double> pesos,
-            double lambdaGlobal,
-            double boostGlobal,
-            Map<Long, Double> lambdaPorCategoria,
-            Map<Long, Double> boostPorCategoria
-    ) {
-        this(pesos, lambdaGlobal, boostGlobal, lambdaPorCategoria, boostPorCategoria,
-                BOOST_PADRAO, Map.of(), PAUSA_PADRAO);
+    /** Uma linha de parametro_decay (categoriaId nulo = global); recorrência e pausa nulas valem o padrão. */
+    public record Linha(Long categoriaId, double lambda, double boost, Double recorrencia, Short pausa) {
     }
 
     public static ScoringParams from(List<PesoMetrica> pesos, List<ParametroDecay> decay) {
@@ -73,26 +65,32 @@ public record ScoringParams(
         for (PesoMetrica m : pesos) {
             p.put(m.getTipoEvento(), m.getPeso().doubleValue());
         }
+        return of(p, decay.stream().map(d -> new Linha(d.getCategoriaId(), d.getLambda().doubleValue(),
+                d.getBoostConversao().doubleValue(), d.getBoostRecorrencia().doubleValue(), d.getPausaDias())).toList());
+    }
+
+    public static ScoringParams of(Map<TipoEvento, Double> pesos, List<Linha> decay) {
         double lambda = LAMBDA_PADRAO;
         double boost = BOOST_PADRAO;
+        double recorrencia = BOOST_PADRAO;
+        int pausa = PAUSA_PADRAO;
         Map<Long, Double> lambdaCat = new HashMap<>();
         Map<Long, Double> boostCat = new HashMap<>();
-        double recorrencia = BOOST_PADRAO;
         Map<Long, Double> recorrenciaCat = new HashMap<>();
-        int pausa = PAUSA_PADRAO;
-        for (ParametroDecay d : decay) {
-            if (d.getCategoriaId() == null) {
-                lambda = d.getLambda().doubleValue();
-                boost = d.getBoostConversao().doubleValue();
-                recorrencia = d.getBoostRecorrencia().doubleValue();
-                pausa = d.getPausaDias();
+        for (Linha d : decay) {
+            double r = d.recorrencia() != null ? d.recorrencia() : BOOST_PADRAO;
+            if (d.categoriaId() == null) {
+                lambda = d.lambda();
+                boost = d.boost();
+                recorrencia = r;
+                pausa = d.pausa() != null ? d.pausa() : PAUSA_PADRAO;
             } else {
-                lambdaCat.put(d.getCategoriaId(), d.getLambda().doubleValue());
-                boostCat.put(d.getCategoriaId(), d.getBoostConversao().doubleValue());
-                recorrenciaCat.put(d.getCategoriaId(), d.getBoostRecorrencia().doubleValue());
+                lambdaCat.put(d.categoriaId(), d.lambda());
+                boostCat.put(d.categoriaId(), d.boost());
+                recorrenciaCat.put(d.categoriaId(), r);
             }
         }
-        return new ScoringParams(p, lambda, boost, lambdaCat, boostCat, recorrencia, recorrenciaCat, pausa);
+        return new ScoringParams(pesos, lambda, boost, lambdaCat, boostCat, recorrencia, recorrenciaCat, pausa);
     }
 
     public double peso(TipoEvento tipo) {

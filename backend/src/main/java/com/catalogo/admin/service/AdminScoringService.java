@@ -150,27 +150,9 @@ public class AdminScoringService {
         for (PesosPatchRequest.Item i : pesos) {
             p.put(i.tipoEvento(), i.peso().doubleValue());
         }
-        double lambda = ScoringParams.LAMBDA_PADRAO;
-        double boost = ScoringParams.BOOST_PADRAO;
-        Map<Long, Double> lambdaCat = new HashMap<>();
-        Map<Long, Double> boostCat = new HashMap<>();
-        double recorrencia = ScoringParams.BOOST_PADRAO;
-        Map<Long, Double> recorrenciaCat = new HashMap<>();
-        int pausa = ScoringParams.PAUSA_PADRAO;
-        for (DecayPatchRequest.Item d : decay) {
-            double r = d.boostRecorrencia() != null ? d.boostRecorrencia().doubleValue() : ScoringParams.BOOST_PADRAO;
-            if (d.categoriaId() == null) {
-                lambda = d.lambda().doubleValue();
-                boost = d.boostConversao().doubleValue();
-                recorrencia = r;
-                pausa = d.pausaDias() != null ? d.pausaDias() : ScoringParams.PAUSA_PADRAO;
-            } else {
-                lambdaCat.put(d.categoriaId(), d.lambda().doubleValue());
-                boostCat.put(d.categoriaId(), d.boostConversao().doubleValue());
-                recorrenciaCat.put(d.categoriaId(), r);
-            }
-        }
-        return new ScoringParams(p, lambda, boost, lambdaCat, boostCat, recorrencia, recorrenciaCat, pausa);
+        return ScoringParams.of(p, decay.stream().map(d -> new ScoringParams.Linha(d.categoriaId(),
+                d.lambda().doubleValue(), d.boostConversao().doubleValue(),
+                d.boostRecorrencia() != null ? d.boostRecorrencia().doubleValue() : null, d.pausaDias())).toList());
     }
 
     // ---------------------------------------------------------------- impacto

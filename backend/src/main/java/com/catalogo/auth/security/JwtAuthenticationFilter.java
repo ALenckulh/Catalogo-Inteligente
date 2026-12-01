@@ -2,10 +2,10 @@ package com.catalogo.auth.security;
 
 import com.catalogo.auth.entity.Usuario;
 import com.catalogo.auth.repository.TokenRevogadoRepository;
+import com.catalogo.shared.ErrorResponse;
 import io.jsonwebtoken.JwtException;
 import java.io.IOException;
 
-import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,7 +14,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -91,10 +90,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } catch (DataAccessException | TransactionException ex) {
             // Banco fora não é token inválido: com 401 o front apagaria a sessão de quem está logado.
             log.error("Falha ao buscar o usuário do token", ex);
-            response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.getWriter().write("{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"Serviço indisponível\"}");
+            ErrorResponse.escrever(response, HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", "Serviço indisponível");
             return;
         }
 
